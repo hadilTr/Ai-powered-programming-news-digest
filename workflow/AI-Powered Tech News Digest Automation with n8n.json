@@ -1,0 +1,1024 @@
+{
+  "name": "AI-Powered Tech News Digest Automation with n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -624,
+        -208
+      ],
+      "id": "8de67c1d-86af-46f0-97ff-2cc7eb425fd3",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://news.ycombinator.com/rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        -208
+      ],
+      "id": "1ce59144-1a64-4aef-a854-df1b99017dd9",
+      "name": "Get Y combinator RSS Feed"
+    },
+    {
+      "parameters": {
+        "maxItems": 10
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        -240
+      ],
+      "id": "f0ffb4ad-9bb6-429c-85a2-2057e0283029",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=based on this title , determine if this article is about programming : \n{{ $json.title }}\nRespond exactly with only \" yes \" or \" no \" , nothing more.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        0,
+        -512
+      ],
+      "id": "6005c466-a3d7-4ae5-a545-80232a42457f",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -336
+      ],
+      "id": "952041fd-2d3d-4c14-8a82-d1d5ce5bf816",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "nT0KsW80XpbZkXQM",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ab5d7461-d2c6-4f07-b6aa-5feb1469dbe8",
+              "name": "is_about_programming",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        336,
+        -512
+      ],
+      "id": "13e74b42-e40e-4d67-84dc-28116e2e15ff",
+      "name": "Change name of attribute"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        656,
+        -208
+      ],
+      "id": "dfdca502-8af5-4590-90b2-a4c11c43b1b5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "7fc07c7a-eb4e-4d5d-b891-b9f24a594d89",
+              "leftValue": "={{ $json.is_about_programming }}",
+              "rightValue": "yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        880,
+        -208
+      ],
+      "id": "0d1df4ea-1837-435c-b68e-fd8376eb50dc",
+      "name": "keep only articles about programming"
+    },
+    {
+      "parameters": {
+        "language": "pythonNative",
+        "pythonCode": "# Loop over input items and add a new field called 'my_new_field' to the JSON of each one\n\nhtml = []\n\nfor item in _items:\n    link = item[\"json\"][\"link\"]\n    title = item[\"json\"][\"title\"]\n\n    html_link = f'<p><a href=\"{link}\">{title}</a></p>'\n    html.append(html_link)\n\noutput = {\n    \"data\": \"\".join(html)\n}\n\nreturn [{\"json\": output}]\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1104,
+        -208
+      ],
+      "id": "a732031e-0a73-40a3-8f2d-59bf378c745c",
+      "name": "Code in Python"
+    },
+    {
+      "parameters": {
+        "fromEmail": "test@example.com",
+        "toEmail": "test@example.com",
+        "subject": "Les nouveautés quotidiennes",
+        "html": "={{ $json.data }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1360,
+        -192
+      ],
+      "id": "d93328dd-00a2-444e-9314-85c2a7411df8",
+      "name": "Send an Email",
+      "webhookId": "b8e10e22-eb4d-4bf6-8661-5f094a930caa",
+      "credentials": {
+        "smtp": {
+          "id": "0QCiRY2YrMc1Qfnc",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Get Y combinator RSS Feed": [
+      {
+        "json": {
+          "title": "Apple's password reset is offline with error 503",
+          "link": "https://iforgot.apple.com/",
+          "pubDate": "Sun, 13 Dec 2026 12:37:27 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50875702",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50875702\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T12:37:27.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "I turned my hometown into a 144 km² open world by talking to an old Echo Dot",
+          "link": "https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/",
+          "pubDate": "Sun, 13 Dec 2026 14:14:38 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876644",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876644\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:14:38.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "First Steps on a New Server",
+          "link": "https://david.alvarezrosa.com/posts/first-steps-on-a-new-server/",
+          "pubDate": "Sun, 13 Dec 2026 14:28:14 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876802",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876802\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:28:14.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Engineered fabric cools skin by up to 12°C in extreme heat",
+          "link": "https://www.kaust.edu.sa/en/news/engineered-fabric-cools-skin-by-up-to-12-degrees-celsius-in-extreme-heat",
+          "pubDate": "Sun, 13 Dec 2026 11:30:43 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50875205",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50875205\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T11:30:43.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Ask HN: What are you optimistic about?",
+          "link": "https://news.ycombinator.com/item?id=50872798",
+          "pubDate": "Sun, 13 Dec 2026 04:16:47 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50872798",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50872798\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T04:16:47.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Deterministic BitTorrent Infohashes for Open-Weight Models",
+          "link": "https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md",
+          "pubDate": "Sun, 13 Dec 2026 14:26:20 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876782",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876782\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:26:20.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Disappearing White Christmas",
+          "link": "https://www.adriankrebs.ch/blog/white-christmas/",
+          "pubDate": "Sun, 13 Dec 2026 10:33:27 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50874752",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50874752\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T10:33:27.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Show HN: A mashup between array-oriented lang and Korean Hangul",
+          "link": "https://garo-lang.interjectedfuture.com/",
+          "pubDate": "Tue, 08 Dec 2026 14:44:02 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50809004",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50809004\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-08T14:44:02.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Lap: A Lisp Assembly Program for x86-64",
+          "link": "http://funcall.blogspot.com/2026/12/lap-lisp-assembly-program.html",
+          "pubDate": "Thu, 10 Dec 2026 15:28:41 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50839509",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50839509\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-10T15:28:41.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "I found re-used images in Alzheimer's papers",
+          "link": "https://science.caseyhandmer.com/alzheimers/",
+          "pubDate": "Sat, 12 Dec 2026 21:44:48 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50870018",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50870018\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T21:44:48.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "The extended Riemann hypothesis",
+          "link": "https://math.mit.edu/~drew/erh/",
+          "pubDate": "Sat, 12 Dec 2026 22:48:46 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50870672",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50870672\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T22:48:46.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "The history–and pleasures–of traveling and reading",
+          "link": "https://lareviewofbooks.org/article/michel-chaouli-traveling-reading-europe-larb-quarterly-scene/",
+          "pubDate": "Thu, 10 Dec 2026 22:45:21 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50845823",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50845823\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-10T22:45:21.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Memory safe C and C++, checked at compile time",
+          "link": "https://safe-c-project.github.io/",
+          "pubDate": "Sun, 13 Dec 2026 05:21:47 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50873078",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50873078\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T05:21:47.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "A patching playbook built from 500 merged fixes",
+          "link": "https://blog.trailofbits.com/2026/12/08/a-patching-playbook-built-from-500-merged-fixes/",
+          "pubDate": "Tue, 08 Dec 2026 21:08:35 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50814615",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50814615\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-08T21:08:35.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "The abc conjecture [pdf]",
+          "link": "https://github.com/openai/math/blob/main/preprints/The-abc-conjecture-December-11-2026/paper.pdf",
+          "pubDate": "Sat, 12 Dec 2026 18:11:14 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50867875",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50867875\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T18:11:14.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "The CertiRocq Verified Compiler",
+          "link": "https://zoep.github.io/blog/2026/12/04/certirocq-verified-compiler/",
+          "pubDate": "Tue, 08 Dec 2026 08:16:49 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50805616",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50805616\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-08T08:16:49.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Cat Petting Simulator",
+          "link": "https://pet-the-cat.pages.dev/",
+          "pubDate": "Sat, 12 Dec 2026 20:19:27 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50869171",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50869171\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T20:19:27.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Periodic Table of Endangered Elements",
+          "link": "https://www.acs.org/green-chemistry-sustainability/research-innovation/endangered-elements.html",
+          "pubDate": "Fri, 11 Dec 2026 21:26:20 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50859485",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50859485\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-11T21:26:20.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Extracting Smart Home Device Firmware with Electromagnetic Fault Injection",
+          "link": "https://github.com/vegantransistor/BoschSmartHome/blob/main/P2/README.md",
+          "pubDate": "Sun, 13 Dec 2026 04:34:55 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50872883",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50872883\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T04:34:55.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Installing PWA just became way easier",
+          "link": "https://blogs.windows.com/msedgedev/2026/12/10/making-the-web-a-better-place-to-discover-and-install-apps/",
+          "pubDate": "Sun, 13 Dec 2026 00:21:40 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50871407",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50871407\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T00:21:40.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "TableTop-Beamer: Atmospheric projection mapping for tabletop board games",
+          "link": "https://github.com/McFredward/TableTop-Beamer",
+          "pubDate": "Sat, 12 Dec 2026 17:02:50 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50867196",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50867196\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T17:02:50.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Tracing PostgreSQL Production Builds with eBPF and Dwarf",
+          "link": "https://jnidzwetzki.github.io/2026/12/12/tracing-postgresql-production-builds-ebpf-dwarf.html",
+          "pubDate": "Sun, 13 Dec 2026 08:54:24 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50874099",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50874099\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T08:54:24.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "S-Transistors Reports 99.86% Pilot-Line Wafer Yield for Graphene Transistors",
+          "link": "https://quantumcomputingreport.com/s-transistors-reports-99-86-pilot-line-wafer-yield-for-graphene-based-superconducting-transistors/",
+          "pubDate": "Sun, 13 Dec 2026 01:03:29 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50871717",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50871717\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T01:03:29.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "How Diplomats See the World",
+          "link": "https://asteriskmag.com/issues/15/how-diplomats-see-the-world",
+          "pubDate": "Sat, 12 Dec 2026 01:09:04 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50861500",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50861500\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T01:09:04.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "A list of 300+ Android phones running iOS 16.7 to iOS 27",
+          "link": "https://hackios.appaiproxy.com/",
+          "pubDate": "Sun, 13 Dec 2026 14:21:09 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876712",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876712\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:21:09.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Why JRR Tolkien never goes out of date",
+          "link": "https://economist.com/culture/2026/12/10/why-jrr-tolkien-never-goes-out-of-date",
+          "pubDate": "Sat, 12 Dec 2026 23:24:58 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50870982",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50870982\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T23:24:58.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Acorn Computers co-founder Chris Curry dies aged 80",
+          "link": "https://www.bbc.co.uk/news/articles/cw62p1pevy79o",
+          "pubDate": "Sat, 12 Dec 2026 01:44:48 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50861722",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50861722\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T01:44:48.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "The GradScaler implosion: how filtered-out NaN gradients became NaN weights",
+          "link": "https://www.gilesthomas.com/2026/12/gradscaler-implosion-nans-from-filtered-nans",
+          "pubDate": "Fri, 11 Dec 2026 00:06:49 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50846639",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50846639\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-11T00:06:49.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "MediaTek AP driver: WPA2/WPA3 auth bypass, SAE key recovery, pre-auth DoS, more",
+          "link": "https://www.openwall.com/lists/oss-security/2026/12/12/5",
+          "pubDate": "Sat, 12 Dec 2026 17:42:47 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50867581",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50867581\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T17:42:47.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      },
+      {
+        "json": {
+          "title": "Has anyone written a complex software system with Claude?",
+          "link": "https://news.ycombinator.com/item?id=50876719",
+          "pubDate": "Sun, 13 Dec 2026 14:22:07 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876719",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876719\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:22:07.000Z"
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          }
+        ]
+      }
+    ],
+    "Limit": [
+      {
+        "json": {
+          "title": "Apple's password reset is offline with error 503",
+          "link": "https://iforgot.apple.com/",
+          "pubDate": "Sun, 13 Dec 2026 12:37:27 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50875702",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50875702\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T12:37:27.000Z"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "title": "I turned my hometown into a 144 km² open world by talking to an old Echo Dot",
+          "link": "https://quesma.com/blog/i-talked-my-hometown-into-a-3d-game-with-an-old-echo-dot/",
+          "pubDate": "Sun, 13 Dec 2026 14:14:38 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876644",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876644\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:14:38.000Z"
+        },
+        "pairedItem": {
+          "item": 1
+        }
+      },
+      {
+        "json": {
+          "title": "First Steps on a New Server",
+          "link": "https://david.alvarezrosa.com/posts/first-steps-on-a-new-server/",
+          "pubDate": "Sun, 13 Dec 2026 14:28:14 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876802",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876802\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:28:14.000Z"
+        },
+        "pairedItem": {
+          "item": 2
+        }
+      },
+      {
+        "json": {
+          "title": "Engineered fabric cools skin by up to 12°C in extreme heat",
+          "link": "https://www.kaust.edu.sa/en/news/engineered-fabric-cools-skin-by-up-to-12-degrees-celsius-in-extreme-heat",
+          "pubDate": "Sun, 13 Dec 2026 11:30:43 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50875205",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50875205\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T11:30:43.000Z"
+        },
+        "pairedItem": {
+          "item": 3
+        }
+      },
+      {
+        "json": {
+          "title": "Ask HN: What are you optimistic about?",
+          "link": "https://news.ycombinator.com/item?id=50872798",
+          "pubDate": "Sun, 13 Dec 2026 04:16:47 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50872798",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50872798\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T04:16:47.000Z"
+        },
+        "pairedItem": {
+          "item": 4
+        }
+      },
+      {
+        "json": {
+          "title": "Deterministic BitTorrent Infohashes for Open-Weight Models",
+          "link": "https://github.com/pirateface/pirateface_cli/blob/main/docs/PACKING_SPEC.md",
+          "pubDate": "Sun, 13 Dec 2026 14:26:20 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50876782",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50876782\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T14:26:20.000Z"
+        },
+        "pairedItem": {
+          "item": 5
+        }
+      },
+      {
+        "json": {
+          "title": "Disappearing White Christmas",
+          "link": "https://www.adriankrebs.ch/blog/white-christmas/",
+          "pubDate": "Sun, 13 Dec 2026 10:33:27 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50874752",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50874752\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-13T10:33:27.000Z"
+        },
+        "pairedItem": {
+          "item": 6
+        }
+      },
+      {
+        "json": {
+          "title": "Show HN: A mashup between array-oriented lang and Korean Hangul",
+          "link": "https://garo-lang.interjectedfuture.com/",
+          "pubDate": "Tue, 08 Dec 2026 14:44:02 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50809004",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50809004\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-08T14:44:02.000Z"
+        },
+        "pairedItem": {
+          "item": 7
+        }
+      },
+      {
+        "json": {
+          "title": "Lap: A Lisp Assembly Program for x86-64",
+          "link": "http://funcall.blogspot.com/2026/12/lap-lisp-assembly-program.html",
+          "pubDate": "Thu, 10 Dec 2026 15:28:41 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50839509",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50839509\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-10T15:28:41.000Z"
+        },
+        "pairedItem": {
+          "item": 8
+        }
+      },
+      {
+        "json": {
+          "title": "I found re-used images in Alzheimer's papers",
+          "link": "https://science.caseyhandmer.com/alzheimers/",
+          "pubDate": "Sat, 12 Dec 2026 21:44:48 +0000",
+          "comments": "https://news.ycombinator.com/item?id=50870018",
+          "content": "<a href=\"https://news.ycombinator.com/item?id=50870018\">Comments</a>",
+          "contentSnippet": "Comments",
+          "isoDate": "2026-12-12T21:44:48.000Z"
+        },
+        "pairedItem": {
+          "item": 9
+        }
+      }
+    ],
+    "Basic LLM Chain": [
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 1
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 2
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 3
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 4
+        }
+      },
+      {
+        "json": {
+          "text": "yes"
+        },
+        "pairedItem": {
+          "item": 5
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 6
+        }
+      },
+      {
+        "json": {
+          "text": "yes"
+        },
+        "pairedItem": {
+          "item": 7
+        }
+      },
+      {
+        "json": {
+          "text": "yes"
+        },
+        "pairedItem": {
+          "item": 8
+        }
+      },
+      {
+        "json": {
+          "text": "no"
+        },
+        "pairedItem": {
+          "item": 9
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Y combinator RSS Feed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Y combinator RSS Feed": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Change name of attribute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Change name of attribute": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "keep only articles about programming",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "keep only articles about programming": {
+      "main": [
+        [
+          {
+            "node": "Code in Python",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in Python": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a5a11c99-59ce-4b85-925c-4c391b8a9ef5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0316b97e6484f4b9ad5b1f3f648db605150414a86072ab649f5f420a9b59e254"
+  },
+  "nodeGroups": [],
+  "id": "7q3fhNqjkj0KJVft",
+  "tags": []
+}
